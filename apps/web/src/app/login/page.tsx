@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { z } from 'zod';
-import { ShieldCheck, Truck } from 'lucide-react';
-import { apiFetch, saveSession, SessionUser } from '@/lib/api';
+import { Link2, ShieldCheck, Truck } from 'lucide-react';
+import { apiFetch, getApiBaseUrl, resetApiBaseUrl, saveSession, SessionUser, setApiBaseUrl } from '@/lib/api';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address'),
@@ -23,9 +23,28 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('dispatcher@apexfreight.demo');
   const [password, setPassword] = useState('DemoPass123!');
+  const [apiUrl, setApiUrl] = useState('');
+  const [apiStatus, setApiStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setApiUrl(getApiBaseUrl());
+  }, []);
+
+  const handleSaveApiUrl = async () => {
+    setApiStatus('Checking...');
+    setApiBaseUrl(apiUrl);
+    try {
+      const healthUrl = apiUrl.trim().replace(/\/api\/v1\/?$/, '') + '/health';
+      const res = await fetch(healthUrl);
+      if (res.ok) setApiStatus('Connected (HTTP 200)');
+      else setApiStatus(`Reachable (HTTP ${res.status})`);
+    } catch {
+      setApiStatus('Saved (could not reach /health)');
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,6 +102,43 @@ export default function LoginPage() {
             <h1 className="text-xl font-bold tracking-tight">RouteSphere</h1>
             <p className="text-xs text-slate-400">Fleet, Dispatch & Real-Time Tracking Platform</p>
           </div>
+        </div>
+
+        <div className="mb-5 p-3 rounded-xl bg-slate-800/70 border border-slate-700 space-y-2">
+          <div className="flex items-center justify-between">
+            <label htmlFor="api-base-url" className="flex items-center gap-1.5 text-xs font-medium text-sky-300">
+              <Link2 className="w-3.5 h-3.5" /> Backend API URL
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                const def = resetApiBaseUrl();
+                setApiUrl(def);
+                setApiStatus('Reset to default');
+              }}
+              className="text-[11px] text-slate-400 hover:text-slate-200"
+            >
+              Reset
+            </button>
+          </div>
+          <div className="flex gap-2">
+            <input
+              id="api-base-url"
+              type="url"
+              value={apiUrl}
+              onChange={(e) => setApiUrl(e.target.value)}
+              placeholder="https://your-api.vercel.app/api/v1"
+              className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+            <button
+              type="button"
+              onClick={handleSaveApiUrl}
+              className="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-medium text-white shrink-0"
+            >
+              Save & Test
+            </button>
+          </div>
+          {apiStatus && <div className="text-[11px] text-teal-300">{apiStatus}</div>}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
