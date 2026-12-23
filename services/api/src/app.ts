@@ -1,0 +1,61 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import { env } from './config/env';
+import { pool } from './db/pool';
+import { requestIdMiddleware } from './middleware/requestId';
+import { errorHandler } from './middleware/errorHandler';
+import authRoutes from './routes/v1/auth.routes';
+import shipmentsRoutes from './routes/v1/shipments.routes';
+import fleetRoutes from './routes/v1/fleet.routes';
+import dispatchRoutes from './routes/v1/dispatch.routes';
+import proxyRoutes from './routes/v1/proxy.routes';
+
+export function createApp() {
+  const app = express();
+
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: env.CORS_ORIGIN.split(',').map((s) => s.trim()),
+      credentials: true,
+    })
+  );
+  app.use(express.json({ limit: '2mb' }));
+  app.use(requestIdMiddleware);
+
+  app.use(
+    '/api',
+    rateLimit({
+      windowMs: 60 * 1000,
+      max: 240,
+      standardHeaders: true,
+      legacyHeaders: false,
+    })
+  );
+
+  // Health & Readiness
+  app.get('/health', (_req, res) => {
+    res.json({ status: 'ok', service: 'routesphere-api', timestamp: new Date().toISOString() });
+  });
+
+  app.get('/ready', async (_req, res) => {
+    try {
+      await pool.query('SELECT 1');
+      res.json({ status: 'ready', postgres: 'connected' });
+    } catch {
+      res.status(503).json({ status: 'not_ready', postgres: 'disconnected' });
+    }
+  });
+
+  // Versioned REST API v1
+  app.use('/api/v1/auth', authRoutes);
+  app.use('/api/v1/shipments', shipmentsRoutes);
+  app.use('/api/v1', fleetRoutes);
+  app.use('/api/v1/dispatch', dispatchRoutes);
+  app.use('/api/v1', proxyRoutes);
+
+  app.use(errorHandler);
+  return app;
+}
