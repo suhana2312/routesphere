@@ -40,6 +40,14 @@ interface Driver {
   availability_status: string;
 }
 
+interface Warehouse {
+  id: string;
+  code: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
 interface AgentState {
   execution_id: string;
   status: string;
@@ -58,6 +66,7 @@ export default function DispatchPage() {
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [vehicleId, setVehicleId] = useState('');
   const [driverId, setDriverId] = useState('');
@@ -65,14 +74,16 @@ export default function DispatchPage() {
   const [agentState, setAgentState] = useState<AgentState | null>(null);
 
   const loadData = async () => {
-    const [s, v, d] = await Promise.all([
+    const [s, v, d, w] = await Promise.all([
       apiFetch<{ items: Shipment[] }>('/shipments?limit=50'),
       apiFetch<{ items: Vehicle[] }>('/vehicles'),
       apiFetch<{ items: Driver[] }>('/drivers'),
+      apiFetch<{ items: Warehouse[] }>('/warehouses'),
     ]);
     setShipments(s.items);
     setVehicles(v.items);
     setDrivers(d.items);
+    setWarehouses(w.items);
     if (!selectedId && s.items.length > 0) setSelectedId(s.items[0].id);
   };
 
@@ -83,10 +94,32 @@ export default function DispatchPage() {
   const selected = shipments.find((s) => s.id === selectedId) || null;
 
   const markers: MapMarker[] = [
+    ...warehouses.map((w) => ({
+      id: w.id,
+      label: w.code,
+      kind: 'WAREHOUSE' as const,
+      lat: Number(w.latitude),
+      lng: Number(w.longitude),
+      subtitle: w.name,
+    })),
     ...(selected
       ? [
-          { id: 'pickup', label: 'Pickup', kind: 'PICKUP' as const, lat: selected.pickup_lat, lng: selected.pickup_lng },
-          { id: 'delivery', label: 'Delivery', kind: 'DELIVERY' as const, lat: selected.delivery_lat, lng: selected.delivery_lng },
+          {
+            id: 'pickup',
+            label: `Pickup (${selected.tracking_number})`,
+            kind: 'PICKUP' as const,
+            lat: Number(selected.pickup_lat),
+            lng: Number(selected.pickup_lng),
+            subtitle: selected.pickup_address,
+          },
+          {
+            id: 'delivery',
+            label: `Dropoff (${selected.tracking_number})`,
+            kind: 'DELIVERY' as const,
+            lat: Number(selected.delivery_lat),
+            lng: Number(selected.delivery_lng),
+            subtitle: selected.delivery_address,
+          },
         ]
       : []),
     ...vehicles
@@ -97,6 +130,7 @@ export default function DispatchPage() {
         kind: 'VEHICLE' as const,
         lat: Number(v.latitude),
         lng: Number(v.longitude),
+        subtitle: `Status: ${v.status}`,
       })),
   ];
 
