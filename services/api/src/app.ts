@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { env } from './config/env';
 import { pool } from './db/pool';
+import { ensureDatabaseReady } from './db/bootstrap';
 import { requestIdMiddleware } from './middleware/requestId';
 import { errorHandler } from './middleware/errorHandler';
 import authRoutes from './routes/v1/auth.routes';
@@ -42,10 +43,21 @@ export function createApp() {
 
   app.get('/ready', async (_req, res) => {
     try {
+      await ensureDatabaseReady();
       await pool.query('SELECT 1');
       res.json({ status: 'ready', postgres: 'connected' });
-    } catch {
-      res.status(503).json({ status: 'not_ready', postgres: 'disconnected' });
+    } catch (err) {
+      res.status(503).json({ status: 'not_ready', postgres: 'disconnected', detail: (err as Error).message });
+    }
+  });
+
+  // Ensure schema & seed on first API call in serverless/cloud environments
+  app.use('/api/v1', async (_req, _res, next) => {
+    try {
+      await ensureDatabaseReady();
+      next();
+    } catch (err) {
+      next(err);
     }
   });
 

@@ -4,7 +4,9 @@ import { pool } from './pool';
 import { logger } from '../utils/logger';
 
 export async function runMigrations(): Promise<void> {
-  const migrationsDir = path.resolve(__dirname, '../../../../database/migrations');
+  const localSql = path.resolve(__dirname, '../../sql/migrations');
+  const rootSql = path.resolve(__dirname, '../../../../database/migrations');
+  const migrationsDir = fs.existsSync(localSql) ? localSql : rootSql;
   if (!fs.existsSync(migrationsDir)) {
     throw new Error(`Migrations directory not found: ${migrationsDir}`);
   }

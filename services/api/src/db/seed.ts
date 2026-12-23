@@ -5,7 +5,9 @@ import { pool } from './pool';
 import { logger } from '../utils/logger';
 
 export async function runSeed(): Promise<void> {
-  const seedFile = path.resolve(__dirname, '../../../../database/seeds/seed.sql');
+  const localSeed = path.resolve(__dirname, '../../sql/seed.sql');
+  const rootSeed = path.resolve(__dirname, '../../../../database/seeds/seed.sql');
+  const seedFile = fs.existsSync(localSeed) ? localSeed : rootSeed;
   const sql = fs.readFileSync(seedFile, 'utf-8');
   await pool.query(sql);
 
