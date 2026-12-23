@@ -51,12 +51,14 @@
 ### Assessment 05 — Python Route Optimization (+ Python AI Data & Knowledge Pipeline)
 - **PDF Objective:** Multi-stop route sequencing with distance/time matrix, weight/volume capacity, delivery windows, pickup-before-delivery constraints, nearest-neighbor + 2-opt heuristic, infeasible stop reporting, benchmark, plus reproducible Python knowledge ingestion/chunking/dedup/embedding pipeline.
 - **Implementation:** `services/route-service/app/`, `services/ai-service/app/pipeline/`
-- **Status:** `PARTIAL`
+- **Verification:** `services/route-service/tests/test_route_optimizer.py` (4/4 PASSED)
+- **Status:** `PASS`
 
 ### Assessment 06 — FastAPI Tracking Service (+ FastAPI Model & Retrieval Service)
 - **PDF Objective:** Separately deployable FastAPI tracking service for GPS ingestion, validation, historical storage, latest-position projection, ETA calculation, aggregated fleet reporting, plus separately deployable FastAPI AI model & retrieval service with Pydantic contracts, bounded concurrency, fallback, and metrics.
 - **Implementation:** `services/tracking-service/app/`, `services/ai-service/app/`
-- **Status:** `PARTIAL`
+- **Verification:** `services/tracking-service/tests/test_gps_capstone.py` (4/4 PASSED), `services/ai-service/tests/test_ai_and_agent.py` (3/3 PASSED)
+- **Status:** `PASS`
 
 ### Assessment 07 — Dispatch and Event Engine (+ Stateful Agentic Workflow)
 - **PDF Objective:** Complete shipment lifecycle state machine (`CREATED -> READY_FOR_DISPATCH -> ASSIGNED -> PICKED_UP -> IN_TRANSIT -> OUT_FOR_DELIVERY -> DELIVERED` + `CANCELLED`, `FAILED_DELIVERY`, `RETURNED`), concurrency-safe assignment transactions, delay detection, idempotent retries, plus bounded stateful Delayed Shipment Resolution Agent with persistent checkpoints and human approval.
@@ -109,7 +111,7 @@
 
 | ID | Capstone Requirement | Implementation | Verification | Status |
 |---|---|---|---|---|
-| CAP-01 | Separate `event_timestamp` and `received_at` + stable `event_id` uniqueness constraint | `gps_events` table + `tracking-service` | `test_gps_capstone.py` | PARTIAL |
-| CAP-02 | Mandatory Scenario: Event A (10:00) -> Event B (10:05) -> Late Event C (10:02) -> Duplicate Event B (D) | `tracking-service/app/services/ingestion.py` | `test_gps_capstone.py` | PARTIAL |
-| CAP-03 | Quarantine invalid/conflicting events (`gps_quarantined_events`) & deterministic tie-breaker | `tracking-service/app/services/ingestion.py` | `test_gps_capstone.py` | PARTIAL |
-| CAP-04 | Rebuild `latest_vehicle_positions` projection transactionally from accepted history | `POST /api/v1/tracking/vehicles/:id/rebuild-projection` | `test_gps_capstone.py` | PARTIAL |
+| CAP-01 | Separate `event_timestamp` and `received_at` + stable `event_id` uniqueness constraint | `gps_events` table + `tracking-service` | `test_gps_capstone.py` (4/4 PASSED) | PASS |
+| CAP-02 | Mandatory Scenario: Event A (10:00) -> Event B (10:05) -> Late Event C (10:02) -> Duplicate Event B (D) | `tracking-service/app/services/ingestion.py` | `test_gps_capstone.py` (4/4 PASSED) | PASS |
+| CAP-03 | Quarantine invalid/conflicting events (`gps_quarantined_events`) & deterministic tie-breaker | `tracking-service/app/services/ingestion.py` | `test_gps_capstone.py` (4/4 PASSED) | PASS |
+| CAP-04 | Rebuild `latest_vehicle_positions` projection transactionally from accepted history | `POST /api/v1/tracking/vehicles/:id/rebuild-projection` | `test_gps_capstone.py` (4/4 PASSED) | PASS |
