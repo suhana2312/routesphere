@@ -2,6 +2,13 @@
 
 RouteSphere is an enterprise logistics SaaS platform built for **Project 10** (15 Mandatory Assessments + AI & Agentic Engineering Extensions + GPS Capstone Challenge).
 
+## Live Public URLs
+- **Web Application (Frontend):** https://routesphere-web-six.vercel.app
+- **Express Business API:** https://routesphere-api-five.vercel.app/api/v1
+- **Tracking Service (FastAPI):** https://routesphere-tracking.vercel.app
+- **Route Optimization Service (FastAPI):** https://routesphere-route.vercel.app
+- **AI & Agentic Service (FastAPI):** https://routesphere-ai-three.vercel.app
+
 ## Architecture
 - **Frontend (`apps/web`)**: Next.js 15 App Router, React, TypeScript, Tailwind CSS, Recharts, interactive SVG fleet map.
 - **Business API (`services/api`)**: Node.js, Express, TypeScript, PostgreSQL (`pg`), Redis/BullMQ, JWT + Refresh Token Rotation, RBAC, SSE real-time stream.
