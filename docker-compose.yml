@@ -1,0 +1,129 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-routesphere}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-routesphere_dev_pw}
+      POSTGRES_DB: ${POSTGRES_DB:-routesphere}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./database/migrations:/docker-entrypoint-initdb.d/migrations:ro
+    networks:
+      - routesphere_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-routesphere}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    networks:
+      - routesphere_internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  tracking-service:
+    build: ./services/tracking-service
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-routesphere}:${POSTGRES_PASSWORD:-routesphere_dev_pw}@postgres:5432/${POSTGRES_DB:-routesphere}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - routesphere_internal
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  route-service:
+    build: ./services/route-service
+    networks:
+      - routesphere_internal
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  ai-service:
+    build: ./services/ai-service
+    environment:
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_PROMPT_VERSION: ${AI_PROMPT_VERSION:-v1.0.0}
+    networks:
+      - routesphere_internal
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  api:
+    build: ./services/api
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: production
+      API_PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-routesphere}:${POSTGRES_PASSWORD:-routesphere_dev_pw}@postgres:5432/${POSTGRES_DB:-routesphere}
+      REDIS_URL: redis://redis:6379
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change-me-in-production-32-chars-min}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-refresh-production-32-chars}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-change-me-internal-hmac}
+      WEBHOOK_SIGNING_SECRET: ${WEBHOOK_SIGNING_SECRET:-change-me-webhook-hmac}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      TRACKING_SERVICE_URL: http://tracking-service:8001
+      ROUTE_SERVICE_URL: http://route-service:8002
+      AI_SERVICE_URL: http://ai-service:8003
+      AI_ENABLED: ${AI_ENABLED:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - routesphere_internal
+      - routesphere_public
+
+  worker:
+    build: ./services/worker
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-routesphere}:${POSTGRES_PASSWORD:-routesphere_dev_pw}@postgres:5432/${POSTGRES_DB:-routesphere}
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - routesphere_internal
+
+  web:
+    build: ./apps/web
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000/api/v1}
+    depends_on:
+      - api
+    networks:
+      - routesphere_public
+
+volumes:
+  pg_data:
+  redis_data:
+
+networks:
+  routesphere_internal:
+    internal: true
+  routesphere_public:

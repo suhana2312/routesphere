@@ -1,0 +1,23 @@
+name: RouteSphere AI Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ai-eval-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install AI Service Dependencies
+        working-directory: services/ai-service
+        run: pip install -r requirements.txt
+      - name: Run Deterministic Golden Dataset Evaluation
+        env:
+          AI_PROVIDER: mock
+        run: python evaluations/run_eval.py

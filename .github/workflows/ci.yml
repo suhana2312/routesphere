@@ -1,0 +1,46 @@
+name: RouteSphere CI
+
+on:
+  push:
+    branches: [main, feat/**]
+  pull_request:
+    branches: [main]
+
+jobs:
+  api-and-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install & Typecheck Express API
+        working-directory: services/api
+        run: npm install && npm run typecheck && npm test
+      - name: Install & Typecheck Next.js Web
+        working-directory: apps/web
+        run: npm install && npm run typecheck
+
+  python-services:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test Route Optimization Service
+        working-directory: services/route-service
+        run: pip install -r requirements.txt && pytest -v
+      - name: Test Tracking Service & Capstone
+        working-directory: services/tracking-service
+        run: pip install -r requirements.txt && pytest -v
+      - name: Test AI & Agent Service
+        working-directory: services/ai-service
+        run: pip install -r requirements.txt && pytest -v
+
+  docker-compose-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Docker Compose
+        run: docker compose config -q

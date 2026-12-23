@@ -1,0 +1,52 @@
+services:
+  - type: web
+    name: routesphere-api
+    runtime: node
+    plan: free
+    rootDir: services/api
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AI_PROVIDER
+        value: mock
+      - key: AI_ENABLED
+        value: "true"
+
+  - type: web
+    name: routesphere-tracking
+    runtime: python
+    plan: free
+    rootDir: services/tracking-service
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+
+  - type: web
+    name: routesphere-route
+    runtime: python
+    plan: free
+    rootDir: services/route-service
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+
+  - type: web
+    name: routesphere-ai
+    runtime: python
+    plan: free
+    rootDir: services/ai-service
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: AI_PROVIDER
+        value: mock
+
+databases:
+  - name: routesphere-db
+    plan: free
+    databaseName: routesphere
+    user: routesphere
