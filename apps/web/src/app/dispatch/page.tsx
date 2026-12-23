@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Bot, CheckCircle2, XCircle } from 'lucide-react';
+import { Bot, CheckCircle2, Link2, RefreshCw, XCircle } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { LogisticsMap, MapMarker } from '@/components/LogisticsMap';
 import { StatusBadge } from '@/components/StatusBadge';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, getApiBaseUrl, resetApiBaseUrl, setApiBaseUrl } from '@/lib/api';
 
 interface Shipment {
   id: string;
@@ -70,8 +70,13 @@ export default function DispatchPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [vehicleId, setVehicleId] = useState('');
   const [driverId, setDriverId] = useState('');
+  const [apiUrl, setApiUrl] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [agentState, setAgentState] = useState<AgentState | null>(null);
+
+  useEffect(() => {
+    setApiUrl(getApiBaseUrl());
+  }, []);
 
   const loadData = async () => {
     const [s, v, d, w] = await Promise.all([
@@ -202,6 +207,47 @@ export default function DispatchPage() {
 
   return (
     <AppShell title="Dispatch Control Center">
+      <div className="mb-4 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2">
+        <label htmlFor="dispatch-api-url" className="flex items-center gap-1.5 text-xs font-medium text-sky-600 dark:text-sky-400 shrink-0">
+          <Link2 className="w-3.5 h-3.5" /> API URL:
+        </label>
+        <input
+          id="dispatch-api-url"
+          type="url"
+          value={apiUrl}
+          onChange={(e) => setApiUrl(e.target.value)}
+          placeholder="https://routesphere-api-five.vercel.app/api/v1"
+          className="flex-1 min-w-[240px] px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-xs focus:outline-none focus:ring-2 focus:ring-sky-500"
+        />
+        <button
+          type="button"
+          onClick={async () => {
+            setApiBaseUrl(apiUrl);
+            setMessage(null);
+            try {
+              await loadData();
+              setMessage('API connected and Dispatch Center map reloaded.');
+            } catch (err) {
+              setMessage((err as Error).message);
+            }
+          }}
+          className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium"
+        >
+          <RefreshCw className="w-3.5 h-3.5" /> Save & Reload Map
+        </button>
+        <button
+          type="button"
+          onClick={async () => {
+            const def = resetApiBaseUrl();
+            setApiUrl(def);
+            await loadData().catch(() => {});
+          }}
+          className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs hover:bg-slate-100 dark:hover:bg-slate-800"
+        >
+          Reset
+        </button>
+      </div>
+
       {message && (
         <div className="mb-4 p-3 rounded-lg bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-sm">
           {message}
