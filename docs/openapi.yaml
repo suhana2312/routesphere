@@ -1,0 +1,105 @@
+openapi: 3.1.0
+info:
+  title: RouteSphere Logistics Platform API
+  version: 1.0.0
+  description: >
+    Authoritative REST API for RouteSphere Fleet, Shipment, Dispatch, Real-Time GPS Tracking,
+    Python Route Optimization, and Bounded AI/Agentic Operations.
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local Express Business API Gateway
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: false }
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+        requestId: { type: string }
+security:
+  - bearerAuth: []
+paths:
+  /auth/login:
+    post:
+      summary: Authenticate user and issue JWT access + rotating refresh token
+      security: []
+      responses:
+        "200": { description: Authenticated }
+        "401": { description: Invalid credentials }
+  /auth/refresh:
+    post:
+      summary: Rotate refresh token (revokes family on reuse)
+      security: []
+      responses:
+        "200": { description: New token pair issued }
+  /shipments:
+    get:
+      summary: List shipments scoped by tenant and user role
+      responses:
+        "200": { description: Paginated shipment list }
+    post:
+      summary: Create shipment (DISPATCHER, FLEET_ADMIN)
+      responses:
+        "201": { description: Shipment created with synthetic label }
+  /shipments/{id}/status:
+    post:
+      summary: Transition shipment lifecycle state (enforces state machine & POD requirement)
+      responses:
+        "200": { description: Status updated }
+        "409": { description: Invalid state transition or missing POD }
+  /shipments/{id}/pod:
+    post:
+      summary: Submit Proof of Delivery
+      responses:
+        "201": { description: Proof of delivery stored }
+  /shipments/track/{trackingNumber}:
+    get:
+      summary: Customer-safe shipment tracking (no driver PII or raw GPS breadcrumbs)
+      responses:
+        "200": { description: Tracking timeline and ETA }
+  /dispatch/assign:
+    post:
+      summary: Transactional assignment/reassignment with row locking and maintenance/capacity checks
+      responses:
+        "201": { description: Assigned }
+        "409": { description: Vehicle unavailable / maintenance lock / driver busy }
+        "422": { description: Capacity exceeded }
+  /routes/optimize:
+    post:
+      summary: Optimize multi-stop route (Nearest-Neighbor + 2-opt heuristic)
+      responses:
+        "200": { description: Ordered stops, baseline vs optimized comparison, infeasible stops }
+  /tracking/events:
+    post:
+      summary: Ingest GPS event with idempotency, quarantine, and out-of-order protection
+      responses:
+        "200": { description: Event processed (ACCEPTED, ACCEPTED_LATE_HISTORY_ONLY, DUPLICATE_IGNORED, or QUARANTINED) }
+  /tracking/vehicles/{vehicleId}/latest:
+    get:
+      summary: Get latest trustworthy vehicle position projection and ETA
+      responses:
+        "200": { description: Latest position }
+  /ai/chat:
+    post:
+      summary: Grounded AI logistics assistant with tenant/role retrieval and prompt-injection defense
+      responses:
+        "200": { description: Grounded response with citations }
+  /ai/agent/delayed-shipment:
+    post:
+      summary: Start bounded Delayed Shipment Resolution Agent (pauses at AWAITING_APPROVAL)
+      responses:
+        "200": { description: Agent execution state }
+  /ai/approvals/{approvalId}/decide:
+    post:
+      summary: Approve or reject proposed agent write action (idempotent)
+      responses:
+        "200": { description: Decision recorded and executed }
