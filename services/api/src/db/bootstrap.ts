@@ -14,6 +14,12 @@ export async function ensureDatabaseReady(): Promise<void> {
           logger.info('Bootstrapping database schema and synthetic seed data');
           await runMigrations();
           await runSeed();
+        } else {
+          const shipCount = await pool.query(`SELECT COUNT(*)::int AS c FROM shipments`);
+          if ((shipCount.rows[0]?.c || 0) < 8) {
+            logger.info('Applying extended synthetic seed data');
+            await runSeed();
+          }
         }
       } catch (err) {
         readyPromise = null;
