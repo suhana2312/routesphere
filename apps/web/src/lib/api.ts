@@ -11,7 +11,23 @@ export interface SessionUser {
   customerId: string | null;
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+const DEFAULT_API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+
+export function getApiBaseUrl(): string {
+  if (typeof window === 'undefined') return DEFAULT_API_BASE;
+  return localStorage.getItem('rs_api_base')?.trim() || DEFAULT_API_BASE;
+}
+
+export function setApiBaseUrl(url: string): void {
+  if (typeof window === 'undefined') return;
+  const cleaned = url.trim().replace(/\/+$/, '');
+  if (cleaned) localStorage.setItem('rs_api_base', cleaned);
+}
+
+export function resetApiBaseUrl(): string {
+  if (typeof window !== 'undefined') localStorage.removeItem('rs_api_base');
+  return DEFAULT_API_BASE;
+}
 
 export function getStoredToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -51,7 +67,7 @@ export async function apiFetch<T = unknown>(path: string, init: RequestInit = {}
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(`${getApiBaseUrl()}${path}`, {
     ...init,
     headers,
   });
