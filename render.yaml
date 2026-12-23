@@ -10,6 +10,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: DATABASE_URL
+        sync: false
       - key: AI_PROVIDER
         value: mock
       - key: AI_ENABLED
@@ -45,8 +47,5 @@ services:
       - key: AI_PROVIDER
         value: mock
 
-databases:
-  - name: routesphere-db
-    plan: free
-    databaseName: routesphere
-    user: routesphere
+# Note: Render free tier allows 1 active free PostgreSQL instance per account.
+# Set DATABASE_URL in the Render Blueprint prompt to your PostgreSQL connection string.
