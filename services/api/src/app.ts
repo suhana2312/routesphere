@@ -38,6 +38,16 @@ export function createApp() {
   );
 
   // Health & Readiness
+  app.get('/', (_req, res) => {
+    res.json({
+      service: 'routesphere-api',
+      status: 'ok',
+      health: '/health',
+      ready: '/ready',
+      apiBase: '/api/v1',
+    });
+  });
+
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok', service: 'routesphere-api', timestamp: new Date().toISOString() });
   });
@@ -72,3 +82,5 @@ export function createApp() {
   app.use(errorHandler);
   return app;
 }
+
+export default createApp();

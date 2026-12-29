@@ -51,3 +51,6 @@ cd services/api && npm test
 ## Deployment (Free Tier: Vercel + Render)
 - **Frontend (`apps/web`)**: Deploy to **Vercel** (Hobby free tier) with `NEXT_PUBLIC_API_URL` pointing to your Render Express API URL.
 - **Backend Services + PostgreSQL (`render.yaml`)**: Deploy via Render Blueprint (`render.yaml`) on Render free tier (`AI_PROVIDER=mock` by default, zero paid API keys required).
+
+## Maintainer
+- **Suhana Krishna** ([@suhana2312](https://github.com/suhana2312))

@@ -66,6 +66,11 @@ class ApprovalDecisionRequest(BaseModel):
     notes: Optional[str] = None
 
 
+@app.get("/")
+def root():
+    return {"service": "routesphere-ai-service", "status": "ok", "docs": "/docs", "health": "/health", "ready": "/ready"}
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "routesphere-ai-service"}

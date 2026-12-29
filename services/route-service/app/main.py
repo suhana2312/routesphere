@@ -6,6 +6,11 @@ from app.optimizer import DepotInput, OptimizeRouteRequest, StopInput, optimize_
 app = FastAPI(title="RouteSphere Route Optimization Service", version="1.0.0")
 
 
+@app.get("/")
+def root():
+    return {"service": "routesphere-route-service", "status": "ok", "docs": "/docs", "health": "/health", "ready": "/ready"}
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "routesphere-route-service"}

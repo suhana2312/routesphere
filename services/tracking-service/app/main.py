@@ -23,6 +23,11 @@ def get_repo() -> TrackingRepository:
 _memory_repo = InMemoryTrackingRepository()
 
 
+@app.get("/")
+def root():
+    return {"service": "routesphere-tracking-service", "status": "ok", "docs": "/docs", "health": "/health", "ready": "/ready"}
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "routesphere-tracking-service"}

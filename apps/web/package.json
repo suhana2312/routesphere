@@ -2,6 +2,12 @@
   "name": "@routesphere/web",
   "version": "1.0.0",
   "private": true,
+  "author": "Suhana Krishna <krishnasuhana2316@gmail.com>",
+  "homepage": "https://routesphere-web-six.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/suhana2312/routesphere.git"
+  },
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",

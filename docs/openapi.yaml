@@ -5,6 +5,9 @@ info:
   description: >
     Authoritative REST API for RouteSphere Fleet, Shipment, Dispatch, Real-Time GPS Tracking,
     Python Route Optimization, and Bounded AI/Agentic Operations.
+  contact:
+    name: Suhana Krishna
+    url: https://github.com/suhana2312
 servers:
   - url: http://localhost:4000/api/v1
     description: Local Express Business API Gateway
